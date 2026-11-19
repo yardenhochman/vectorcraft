@@ -833,6 +833,14 @@ pub struct UiState {
     /// The playback at Step by Step or Pause For in progress, if any. Not saved.
     #[serde(skip)]
     pub action_playing: Option<crate::panels::actions::Playing>,
+    /// Tool shortcut held down this long (without using the tool) chooses another tool instead:
+    /// tool id → tool id. Local build: Eyedropper (I) held chooses the Measure tool of its slot.
+    #[serde(default = "default_long_press_tools")]
+    pub long_press_tools: std::collections::BTreeMap<String, String>,
+    /// A key held down this long runs a program instead of its shortcut, which a tap still runs:
+    /// key ("F5") → shell command. Local build: F5 held runs `6b-save-sync`.
+    #[serde(default = "default_long_press_keys")]
+    pub long_press_keys: std::collections::BTreeMap<String, String>,
     /// The keyboard shortcut sets and which one is active (Edit › Keyboard Shortcuts).
     #[serde(default, with = "crate::keymap::stored::profiles")]
     pub shortcut_sets: craft::keymap::Profiles,
@@ -1556,6 +1564,8 @@ impl Default for UiState {
             recording_checked: None,
             action_playback: Default::default(),
             action_playing: None,
+            long_press_tools: default_long_press_tools(),
+            long_press_keys: default_long_press_keys(),
             shortcut_sets: Default::default(),
             legacy_shortcuts: LegacyShortcuts::default(),
             touch_workspace_restore: None,
@@ -1649,6 +1659,14 @@ impl Default for UiState {
 
 fn yes() -> bool {
     true
+}
+
+fn default_long_press_tools() -> std::collections::BTreeMap<String, String> {
+    std::collections::BTreeMap::from([("eyedropper".to_owned(), "measure".to_owned())])
+}
+
+fn default_long_press_keys() -> std::collections::BTreeMap<String, String> {
+    std::collections::BTreeMap::from([("F5".to_owned(), "exec \"$HOME/.local/bin/6b-save-sync\"".to_owned())])
 }
 
 fn no_rect() -> egui::Rect {

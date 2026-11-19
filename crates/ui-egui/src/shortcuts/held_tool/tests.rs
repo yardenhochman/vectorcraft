@@ -381,3 +381,53 @@ fn a_tool_chosen_during_the_hold_stays_when_the_key_is_let_go() {
     keys.release_s(&mut app, 0.5);
     assert_eq!(app.session.tool_id(), "rectangle");
 }
+
+/// I held past the long-press time chooses the Measure tool for good; letting go keeps it.
+#[test]
+fn a_long_press_of_i_chooses_the_measure_tool() {
+    let mut app = pen_app();
+    let keys = Keyboard::new();
+    keys.press(&mut app, 0.0, Key::I, "i");
+    assert_eq!(app.session.tool_id(), "eyedropper", "the press chooses the Eyedropper");
+    keys.frame(&mut app, LONG_PRESS_SECONDS / 2.0, vec![]);
+    assert_eq!(app.session.tool_id(), "eyedropper", "not yet a long press");
+    keys.frame(&mut app, LONG_PRESS_SECONDS + 0.01, vec![]);
+    assert_eq!(app.session.tool_id(), "measure", "held long enough: Measure");
+    keys.press(&mut app, LONG_PRESS_SECONDS + 0.1, Key::I, "i");
+    assert_eq!(app.session.tool_id(), "measure", "a repeat keeps Measure");
+    keys.release(&mut app, LONG_PRESS_SECONDS + 0.2, Key::I);
+    keys.frame(&mut app, 5.0, vec![]);
+    assert_eq!(app.session.tool_id(), "measure", "Measure stays after the key is let go");
+    assert!(app.held_tool.is_empty());
+}
+
+/// A tap of I still chooses the Eyedropper for good, and a hold shorter than the long press
+/// still returns to the tool before.
+#[test]
+fn a_tap_of_i_keeps_the_eyedropper_and_a_short_hold_returns() {
+    let mut app = pen_app();
+    let keys = Keyboard::new();
+    keys.press(&mut app, 0.0, Key::I, "i");
+    keys.release(&mut app, 0.05, Key::I);
+    keys.frame(&mut app, 5.0, vec![]);
+    assert_eq!(app.session.tool_id(), "eyedropper");
+    app.select_tool("pen");
+    keys.press(&mut app, 6.0, Key::I, "i");
+    keys.release(&mut app, 6.0 + (HOLD_SECONDS + LONG_PRESS_SECONDS) / 2.0, Key::I);
+    keys.frame(&mut app, 7.0, vec![]);
+    assert_eq!(app.session.tool_id(), "pen", "a hold between the two times is a temporary Eyedropper");
+}
+
+/// Without a long-press entry a held tool key behaves as before.
+#[test]
+fn a_tool_without_a_long_press_alternate_is_only_held() {
+    let mut app = pen_app();
+    app.ui.long_press_tools.clear();
+    let keys = Keyboard::new();
+    keys.press(&mut app, 0.0, Key::I, "i");
+    keys.frame(&mut app, 1.0, vec![]);
+    assert_eq!(app.session.tool_id(), "eyedropper");
+    keys.release(&mut app, 1.1, Key::I);
+    keys.frame(&mut app, 1.2, vec![]);
+    assert_eq!(app.session.tool_id(), "pen");
+}

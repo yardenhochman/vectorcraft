@@ -10,6 +10,10 @@ use super::VectorcraftApp;
 /// VectorCraft's own value.
 pub(crate) const HOLD_SECONDS: f64 = 0.25;
 
+/// A tool key held this many seconds without using its tool chooses the tool's long-press
+/// alternate ([`crate::state::UiState::long_press_tools`]) for good, when it has one.
+pub(crate) const LONG_PRESS_SECONDS: f64 = 0.4;
+
 /// A tool shortcut's key held down since it chose its tool.
 pub(crate) struct HeldTool {
     /// The tool command the key fires; its release names the hold.
@@ -129,7 +133,21 @@ pub(super) fn follow(app: &mut VectorcraftApp, ctx: &egui::Context) {
             app.held_tool.clear();
             return;
         }
-        let Some(released) = held.released else { return };
+        let Some(released) = held.released else {
+            // The key is still down: the long press of a tool that has an alternate.
+            let (tool, since, used) = (held.tool, held.since, held.used);
+            if let Some(alternate) = app.ui.long_press_tools.get(tool).filter(|a| a.as_str() != tool && !used).cloned() {
+                let left = since + LONG_PRESS_SECONDS - ctx.input(|i| i.time);
+                if left <= 0.0 {
+                    // Chosen for good: letting go of the key keeps the alternate.
+                    app.held_tool.clear();
+                    app.select_tool(&alternate);
+                } else if left.is_finite() {
+                    ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
+                }
+            }
+            return;
+        };
         // The canvas takes a pointer press of the same pass, and the tool an Enter press, after
         // this: the decision waits for the next pass, measured from this one.
         let (pressed, now) = ctx.input(|i| {

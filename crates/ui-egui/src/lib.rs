@@ -368,6 +368,8 @@ pub struct VectorcraftApp {
     /// The single-key tool shortcuts held down, the last held last, and the tool each goes back to
     /// when it is let go ([`shortcuts::HeldTool`]).
     pub(crate) held_tool: Vec<shortcuts::HeldTool>,
+    /// A long-press key held down (`UiState::long_press_keys`).
+    pub(crate) long_press_key: Option<shortcuts::PressedKey>,
 }
 
 impl VectorcraftApp {

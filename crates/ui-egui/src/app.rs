@@ -283,6 +283,7 @@ impl VectorcraftApp {
             #[cfg(test)]
             fail_next_tool_choice: None,
             held_tool: Vec::new(),
+            long_press_key: None,
         }
     }
 
@@ -387,6 +388,8 @@ impl VectorcraftApp {
             menu.poll(ctx);
         }
         crate::type_editing::keep_layout_text(self, ctx, raw);
+        // Local build: a long-press key (F5) is held back from egui and the keymap while it is down.
+        shortcuts::hold_back_long_press_keys(self, ctx, raw);
     }
 
     /// What the runtime gets before each frame, from `embed::before_input`: the commands the last
