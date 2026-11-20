@@ -109,3 +109,59 @@ fn without_a_program_the_press_runs_the_shortcut_at_once() {
     frame(&ctx, &mut app, 1.0, vec![f5(true, false)]);
     assert_ne!(panels(&app), before);
 }
+
+fn f6(pressed: bool, repeat: bool) -> Event {
+    Event::Key { key: Key::F6, physical_key: Some(Key::F6), pressed, repeat, modifiers: Modifiers::NONE }
+}
+
+/// F6 held past the long press toggles couch mode once and its shortcut (the Color panel) does not
+/// run; held again it toggles back.
+#[test]
+fn a_long_press_of_f6_toggles_couch_mode() {
+    let dir = TempDir::new();
+    let mut app = app_with(&dir.path().join("ran"));
+    let ctx = egui::Context::default();
+    frame(&ctx, &mut app, 0.0, vec![]);
+    let before = panels(&app);
+    assert!(!app.couch_mode);
+    for (start, on) in [(1.0, true), (5.0, false)] {
+        frame(&ctx, &mut app, start, vec![f6(true, false)]);
+        frame(&ctx, &mut app, start + LONG_PRESS_KEY_SECONDS / 2.0, vec![f6(true, true)]);
+        assert_eq!(app.couch_mode, !on, "not yet before the long press");
+        frame(&ctx, &mut app, start + LONG_PRESS_KEY_SECONDS + 0.01, vec![f6(true, true)]);
+        assert_eq!(app.couch_mode, on);
+        frame(&ctx, &mut app, start + 1.0, vec![f6(true, true)]);
+        assert_eq!(app.couch_mode, on, "the repeats toggle nothing more");
+        frame(&ctx, &mut app, start + 1.1, vec![f6(false, false)]);
+        frame(&ctx, &mut app, start + 1.2, vec![]);
+        assert_eq!(app.couch_mode, on);
+    }
+    assert_eq!(panels(&app), before, "F6's shortcut did not run");
+}
+
+/// A short F6 keeps its own function (the Color panel) on release and leaves couch mode alone.
+#[test]
+fn a_tap_of_f6_keeps_its_own_function() {
+    let dir = TempDir::new();
+    let mut app = app_with(&dir.path().join("ran"));
+    let ctx = egui::Context::default();
+    frame(&ctx, &mut app, 0.0, vec![]);
+    let before = panels(&app);
+    frame(&ctx, &mut app, 1.0, vec![f6(true, false)]);
+    assert_eq!(panels(&app), before, "nothing yet while the key is down");
+    frame(&ctx, &mut app, 1.1, vec![f6(false, false)]);
+    frame(&ctx, &mut app, 1.2, vec![]);
+    assert_ne!(panels(&app), before, "the release ran F6's shortcut");
+    assert!(!app.couch_mode);
+}
+
+/// A program that is not an own command still runs as a shell command line, beside `ui:`.
+#[test]
+fn a_ui_program_runs_the_command_and_not_a_shell() {
+    let dir = TempDir::new();
+    let marker = dir.path().join("ran");
+    let mut app = app_with(&marker);
+    run(&mut app, &format!("{UI_COMMAND_PREFIX}view.couchMode"));
+    assert!(app.couch_mode);
+    assert!(!wait_for(&marker));
+}

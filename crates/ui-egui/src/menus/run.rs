@@ -371,6 +371,7 @@ fn run_ui_part3(app: &mut VectorcraftApp, id: &str, p: &Value) -> Option<Result<
             Some(name) => app.run("select.recall", json!({ "name": name })),
             None => Err("no such saved selection".into()),
         },
+        "view.couchMode" => Ok(json!(crate::couch::toggle(app))),
         "view.snapToPixel" => flag(&mut app.ui.view.snap_to_pixel),
         "view.snapToGlyph" => flag(&mut app.ui.view.snap_to_glyph),
         // The preference itself (General › Use Precise Cursors), so the command, the dialog and the saved

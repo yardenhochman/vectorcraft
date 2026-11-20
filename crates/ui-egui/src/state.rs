@@ -838,7 +838,8 @@ pub struct UiState {
     #[serde(default = "default_long_press_tools")]
     pub long_press_tools: std::collections::BTreeMap<String, String>,
     /// A key held down this long runs a program instead of its shortcut, which a tap still runs:
-    /// key ("F5") → shell command. Local build: F5 held runs `6b-save-sync`.
+    /// key ("F5") → shell command, or `ui:<command id>` for one of the app's own commands. Local
+    /// build: F5 held runs `6b-save-sync`, F6 held toggles couch mode.
     #[serde(default = "default_long_press_keys")]
     pub long_press_keys: std::collections::BTreeMap<String, String>,
     /// The keyboard shortcut sets and which one is active (Edit › Keyboard Shortcuts).
@@ -1666,7 +1667,10 @@ fn default_long_press_tools() -> std::collections::BTreeMap<String, String> {
 }
 
 fn default_long_press_keys() -> std::collections::BTreeMap<String, String> {
-    std::collections::BTreeMap::from([("F5".to_owned(), "exec \"$HOME/.local/bin/6b-save-sync\"".to_owned())])
+    std::collections::BTreeMap::from([
+        ("F5".to_owned(), "exec \"$HOME/.local/bin/6b-save-sync\"".to_owned()),
+        ("F6".to_owned(), format!("{}view.couchMode", crate::shortcuts::UI_COMMAND_PREFIX)),
+    ])
 }
 
 fn no_rect() -> egui::Rect {

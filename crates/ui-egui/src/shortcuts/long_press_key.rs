@@ -12,6 +12,10 @@ use super::VectorcraftApp;
 /// Held this long, the key runs its program.
 pub(crate) const LONG_PRESS_KEY_SECONDS: f64 = 0.4;
 
+/// A program that starts with this is one of the app's own commands (`ui:view.couchMode`), run
+/// by the UI instead of a shell.
+pub(crate) const UI_COMMAND_PREFIX: &str = "ui:";
+
 /// A long-press key held down.
 pub(crate) struct PressedKey {
     key: Key,
@@ -83,9 +87,17 @@ pub(super) fn follow(app: &mut VectorcraftApp, ctx: &egui::Context) {
     }
 }
 
-/// Starts `program` (a shell command line) without waiting for it.
-#[cfg(not(target_arch = "wasm32"))]
+/// Runs `program`: an own command (`ui:<id>`), else a shell command line started without waiting
+/// for it.
 fn run(app: &mut VectorcraftApp, program: &str) {
+    match program.strip_prefix(UI_COMMAND_PREFIX) {
+        Some(id) => crate::menus::invoke(app, id, serde_json::json!({})),
+        None => spawn(app, program),
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn spawn(app: &mut VectorcraftApp, program: &str) {
     match std::process::Command::new("sh").arg("-c").arg(program).stdin(std::process::Stdio::null()).spawn() {
         Ok(mut child) => {
             app.status(format!("Running {program}…"));
@@ -99,7 +111,7 @@ fn run(app: &mut VectorcraftApp, program: &str) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn run(app: &mut VectorcraftApp, program: &str) {
+fn spawn(app: &mut VectorcraftApp, program: &str) {
     app.status(format!("{program}: not available on the web"));
 }
 

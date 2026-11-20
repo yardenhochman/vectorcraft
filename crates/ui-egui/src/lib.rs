@@ -29,6 +29,7 @@ pub mod canvas;
 pub mod chrome;
 pub mod community;
 pub mod control;
+mod couch;
 pub mod credits;
 pub mod cursors;
 mod custom_toolbars;
@@ -370,6 +371,11 @@ pub struct VectorcraftApp {
     pub(crate) held_tool: Vec<shortcuts::HeldTool>,
     /// A long-press key held down (`UiState::long_press_keys`).
     pub(crate) long_press_key: Option<shortcuts::PressedKey>,
+    /// Couch mode (View › Couch Mode, long press F6): the UI zoom is [`couch::ZOOM`] for reading
+    /// from the sofa. Session only; the saved UI Scaling preference is not touched.
+    pub(crate) couch_mode: bool,
+    /// The couch-mode toast on screen: its text and the time (egui clock) it goes away.
+    pub(crate) couch_toast: Option<(String, Option<f64>)>,
 }
 
 impl VectorcraftApp {

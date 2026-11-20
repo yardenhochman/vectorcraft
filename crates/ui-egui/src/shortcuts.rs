@@ -17,7 +17,7 @@ mod presentation;
 
 pub(crate) use held_tool::{HeldTool, note_tool_use};
 pub(crate) use labels::{leave_to_labels, run_left_by_labels};
-pub(crate) use long_press_key::{PressedKey, filter as hold_back_long_press_keys};
+pub(crate) use long_press_key::{PressedKey, UI_COMMAND_PREFIX, filter as hold_back_long_press_keys};
 use presentation::escape_resets_rotation;
 pub(crate) use presentation::presentation_step;
 

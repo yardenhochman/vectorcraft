@@ -616,6 +616,7 @@ fn built_in_tree(english_names: bool, listed: &Listed) -> Vec<(&'static str, Vec
                 c("Overprint Preview", "view.overprintPreview"),
                 c("Pixel Preview", "view.pixelPreview"),
                 c("Trim View", "view.trimView"),
+                c("Couch Mode", "view.couchMode"),
                 c("Presentation Mode", "view.presentation"),
                 sub(
                     "Screen Mode",
