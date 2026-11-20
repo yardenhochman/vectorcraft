@@ -323,6 +323,8 @@ impl VectorcraftApp {
             fail_next_tool_choice: None,
             held_tool: Vec::new(),
             long_press_key: None,
+            couch_mode: false,
+            couch_toast: None,
         }
     }
 
@@ -553,7 +555,11 @@ impl VectorcraftApp {
         let native_ppp = self.ui_ctx.as_ref().map_or(1.0, |ctx| ctx.pixels_per_point() / ctx.zoom_factor());
         // The canvas steps through the zoom stops of the current window's display.
         // The runtime mirrors the interface, egui's own widgets included, when the root runs right to left.
-        let root = root_env(&self.session.prefs, native_ppp, self.print_ppi()).direction(self.ui_direction());
+        let mut root = root_env(&self.session.prefs, native_ppp, self.print_ppi()).direction(self.ui_direction());
+        // Couch mode (session only) replaces the saved UI Scaling without writing to it.
+        if self.couch_mode {
+            root = root.scale(craft::ui::runtime::env::Scale::new(crate::couch::ZOOM));
+        }
         FrameInput::new(root).commands(menus::model::command_input(self)).host(self.host.clone())
     }
 
@@ -919,6 +925,7 @@ impl VectorcraftApp {
         crate::doc_windows::show(self, ui);
         export_progress::show(self, ui);
         crate::script_palettes::show(self, &ctx);
+        crate::couch::show_toast(self, &ctx);
         // After every window this pass may open, and before the palette's field takes the keyboard.
         panel_docking::close_overlays_for_modal(self, &ctx);
         let drawn_document = self.session.active().map(|st| (st.uid, st.revision));

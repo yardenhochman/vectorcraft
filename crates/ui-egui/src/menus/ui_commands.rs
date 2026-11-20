@@ -494,6 +494,12 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "Cmd+Alt+Shift+E",
         "{} open the dialog of the last effect applied; a dialog with Map Art requires selected artwork",
     ),
+    (
+        "view.couchMode",
+        "Couch Mode",
+        "",
+        "{} toggle couch mode: a larger UI zoom for reading from the sofa; the saved UI Scaling preference is untouched and not saved with it (long press F6 in the local build) → true when on",
+    ),
     ("view.zoomIn", "Zoom In", "Cmd+=", "{}"),
     ("view.zoomOut", "Zoom Out", "Cmd+-", "{}"),
     ("view.fitArtboard", "Fit Artboard in Window", "Cmd+0", "{}"),
