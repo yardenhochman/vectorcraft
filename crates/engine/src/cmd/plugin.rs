@@ -948,6 +948,7 @@ pub const DESKTOP_MENU_ITEMS: &[(&[&str], &str)] = &[
     (&["View"], "Outline"),
     (&["View"], "Preview"),
     (&["View"], "Pixel Preview"),
+    (&["View"], "Couch Mode"),
     (&["View"], "Trim View"),
     (&["View"], "Presentation Mode"),
     (&["View"], "Screen Mode"),

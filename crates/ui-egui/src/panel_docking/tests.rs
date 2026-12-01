@@ -24,6 +24,8 @@ impl Harness {
     /// Create a blank document and settle the initial docking layout over three frames.
     fn new() -> Self {
         let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        // The local build holds F5 and F6 back for their long presses; these tests check the shortcuts themselves.
+        app.ui.long_press_keys.clear();
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         let ctx = crate::testing::ui_context();
         ctx.enable_accesskit();

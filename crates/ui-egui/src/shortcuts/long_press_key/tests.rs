@@ -120,8 +120,9 @@ fn f6(pressed: bool, repeat: bool) -> Event {
 fn a_long_press_of_f6_toggles_couch_mode() {
     let dir = TempDir::new();
     let mut app = app_with(&dir.path().join("ran"));
-    let ctx = egui::Context::default();
+    let ctx = crate::testing::ui_context();
     frame(&ctx, &mut app, 0.0, vec![]);
+    frame(&ctx, &mut app, 0.1, vec![]);
     let before = panels(&app);
     assert!(!app.couch_mode);
     for (start, on) in [(1.0, true), (5.0, false)] {
@@ -144,8 +145,9 @@ fn a_long_press_of_f6_toggles_couch_mode() {
 fn a_tap_of_f6_keeps_its_own_function() {
     let dir = TempDir::new();
     let mut app = app_with(&dir.path().join("ran"));
-    let ctx = egui::Context::default();
+    let ctx = crate::testing::ui_context();
     frame(&ctx, &mut app, 0.0, vec![]);
+    frame(&ctx, &mut app, 0.1, vec![]);
     let before = panels(&app);
     frame(&ctx, &mut app, 1.0, vec![f6(true, false)]);
     assert_eq!(panels(&app), before, "nothing yet while the key is down");

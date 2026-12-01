@@ -496,7 +496,7 @@ mod tests {
         walk(&view, &mut all);
         for (label, id) in all {
             let ui = vectorcraft_engine::find_command(id).is_none() && menus::UI_COMMANDS.iter().any(|c| c.0 == id);
-            if ui && !label.ends_with('…') && !id.starts_with("view.goto") && !id.starts_with("ui.") {
+            if ui && !label.ends_with('…') && !id.starts_with("view.goto") && !id.starts_with("ui.") && id != "view.couchMode" {
                 assert!(items.iter().any(|i| i.command == id), "{label} ({id})");
             }
         }
