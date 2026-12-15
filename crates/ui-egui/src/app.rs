@@ -69,6 +69,9 @@ std::thread_local! {
     static TAKEN_EVENT_NOTICES: std::cell::RefCell<Vec<vectorcraft_engine::plugin_events::Notice>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
+/// Local build: a UI pass at least this long is logged as a slow frame.
+const SLOW_FRAME_MS: f64 = 250.0;
+
 impl VectorcraftApp {
     /// The app around `session`, reaching the platform through `services` (the clipboard, files
     /// and the like). It registers the app's icon sets, starts cataloguing the installed fonts at
@@ -967,6 +970,18 @@ impl VectorcraftApp {
         // frame-time sample, and it must not issue a capture of what it drew.
         if !ctx.will_discard() {
             self.perf.frame_ms = monotonic_ms() - t0 + std::mem::take(&mut self.perf.early_events_ms);
+            // Local build: a pass long enough to feel like a freeze leaves a line in vectorcraft.log,
+            // so the next "the UI got stuck" has a time, a length and what was open (15.12).
+            if self.perf.frame_ms >= SLOW_FRAME_MS {
+                let title = self.session.active().map(|d| d.title()).unwrap_or_default();
+                log::warn!(
+                    "vectorcraft: slow frame {:.0} ms (canvas render {:.0} ms), document {:?}, {} open",
+                    self.perf.frame_ms,
+                    self.perf.render_ms,
+                    title,
+                    self.session.documents().len()
+                );
+            }
             self.issue_captures(&ctx);
             // A hidden window's pass shows nothing, so the step waits for a pass the user sees.
             if step_held && !self.viewport_hidden(&ctx) {
