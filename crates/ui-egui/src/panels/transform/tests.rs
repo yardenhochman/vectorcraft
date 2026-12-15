@@ -2095,3 +2095,57 @@ fn a_typed_fraction_of_a_pixel_sizes_a_rectangle_with_snap_to_pixel_off_or_on() 
         }
     }
 }
+
+/// The Control bar's artboard X, Y, W and H for artboard 0.
+fn artboard_bar(app: &mut VectorcraftApp, ui: &mut Ui) {
+    let r = app.session.active().unwrap().doc.artboards[0].rect;
+    artboard_bar_fields(app, ui, 0, r);
+}
+
+/// A value typed into an artboard's X, Y, W or H keystroke by keystroke stays in the field as typed while it previews,
+/// and Enter puts the artboard where the typed value says, measured as the field measured when the typing began. With
+/// artboard rulers the ruler origin is the artboard's own corner and moves with each preview: the field must not show
+/// the moved artboard's value over the draft, nor count the next keystroke from the moved origin.
+#[test]
+fn artboard_fields_keep_a_value_typed_keystroke_by_keystroke() {
+    use craft::ui::contract::Role;
+    use egui::{Key, Modifiers};
+    let draws: [(&str, fn(&mut VectorcraftApp, &mut Ui)); 3] =
+        [("Properties", crate::panels::properties::show), ("Transform", show), ("Control bar", artboard_bar)];
+    // The field, the keystrokes, and the artboard's rect after Enter, from (0, 0, 400, 300) with the centre reference.
+    let cases = [
+        ("X position", "250", Rect::new(50.0, 0.0, 450.0, 300.0)),
+        ("Y position", "20", Rect::new(0.0, -130.0, 400.0, 170.0)),
+        ("Width", "260", Rect::new(70.0, 0.0, 330.0, 300.0)),
+        ("Height", "120", Rect::new(0.0, 90.0, 400.0, 210.0)),
+    ];
+    for (name, draw) in draws {
+        for (field, typed, after) in cases {
+            let case = format!("{name} {field}");
+            let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+            app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
+            app.run("prefs.set", json!({"key": "constrainProportions", "value": false})).unwrap();
+            app.select_tool("artboard");
+            let mut p = Panel::new(app, draw);
+            p.room(egui::vec2(1600.0, 900.0));
+            p.frame();
+            let undo = undo_depth(&p.app());
+            p.click_role(field, Role::SPIN_BUTTON);
+            p.key(Key::A, Modifiers::COMMAND);
+            for n in 1..=typed.len() {
+                p.type_text(&typed[n - 1..n]);
+                // A few frames as the app paints them while the user pauses.
+                p.frame();
+                p.frame();
+                let shown = p.value_role(field, Role::SPIN_BUTTON).unwrap_or_default();
+                assert!(shown.starts_with(&typed[..n]), "{case}: after {:?} the field shows {shown:?}", &typed[..n]);
+            }
+            p.key(Key::Enter, Modifiers::NONE);
+            let r = p.app().session.active().unwrap().doc.artboards[0].rect;
+            let near =
+                (r.x0 - after.x0).abs() < 1e-6 && (r.y0 - after.y0).abs() < 1e-6 && (r.x1 - after.x1).abs() < 1e-6 && (r.y1 - after.y1).abs() < 1e-6;
+            assert!(near, "{case}: typed {typed} leaves {r:?}, not {after:?}");
+            assert_eq!(undo_depth(&p.app()), undo + 1, "{case}: one undo step");
+        }
+    }
+}

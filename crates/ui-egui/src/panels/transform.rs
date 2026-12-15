@@ -75,6 +75,9 @@ pub struct TransformUi {
     gesture_origin: Value,
     /// The artboards' rectangles when a field's running gesture began ([`live_artboard`]).
     gesture_boards: Vec<Rect>,
+    /// The document's uid and the baseline revision of the interaction an artboard field's gesture runs in
+    /// ([`live_artboard`]): while it runs, the fields count from the ruler origin it began with ([`artboard_form`]).
+    artboard_gesture: Option<(u64, u64)>,
     /// The document's uid and revision the Rotate field's latest preview left.
     rotate_preview_left: Option<(u64, u64)>,
 }
@@ -87,6 +90,7 @@ impl Default for TransformUi {
             closed_by_press: false,
             gesture_origin: Value::Null,
             gesture_boards: Vec::new(),
+            artboard_gesture: None,
             rotate_preview_left: None,
         }
     }
@@ -284,7 +288,8 @@ pub fn set_artboard(app: &mut VectorcraftApp, index: usize, refi: usize, xywh: [
 /// gesture began, and the release keeps the last as one undo step, so Cmd+Enter keeps the proportions the artboard had
 /// before the typed value previewed.
 fn live_artboard(app: &mut VectorcraftApp, index: usize, refi: usize, xywh: [Option<f64>; 4], link: bool, live: Live) {
-    if !app.session.in_interaction() {
+    let began = !app.session.in_interaction();
+    if began {
         app.ui.transform_panel.gesture_boards = app.session.active().map(|d| d.doc.artboards.iter().map(|a| a.rect).collect()).unwrap_or_default();
     }
     let rects = app.ui.transform_panel.gesture_boards.clone();
@@ -293,6 +298,29 @@ fn live_artboard(app: &mut VectorcraftApp, index: usize, refi: usize, xywh: [Opt
         let label = vectorcraft_engine::find_command(CMD).map_or(CMD, |spec| spec.label);
         super::live_run(app, label, CMD, p, live);
     }
+    let panel = &mut app.ui.transform_panel;
+    if live == Live::Released {
+        panel.artboard_gesture = None;
+    } else if began {
+        panel.artboard_gesture = app.session.active().and_then(|st| Some((st.uid, st.interaction.as_ref()?.revision)));
+    }
+}
+
+/// The rulers the artboard fields count from: the General unit's, from the ruler origin of the document as the running
+/// artboard field gesture began ([`live_artboard`]). With artboard rulers the origin is the active artboard's corner, so
+/// each preview of a new X or Y moves it: counted from the moved origin, the field would show the moved artboard's
+/// value over the value being typed, and read the next keystroke from there.
+fn artboard_rulers(app: &VectorcraftApp) -> craft::ui::canvas::CanvasRulers {
+    let mut rulers = general_rulers(app);
+    let began = app.ui.transform_panel.artboard_gesture.and_then(|(uid, revision)| {
+        let st = app.session.active().filter(|st| st.uid == uid)?;
+        let it = st.interaction.as_ref().filter(|it| it.revision == revision)?;
+        Some(it.doc.ruler_origin_for(app.view().map_or(0, |v| v.artboard)))
+    });
+    if let Some(zero) = began {
+        rulers.zero = zero;
+    }
+    rulers
 }
 
 /// The `artboard.setProps` params of [`set_artboard`] for the artboards at `rects`; `None` when none changes.
@@ -538,7 +566,7 @@ fn artboard_form(app: &mut VectorcraftApp, ui: &mut Ui, index: usize, r: Rect, b
     let refi = app.ui.transform_panel.reference_point;
     let mut state = BoxState::from_rect(r);
     state.pivot = craft_geom::reference_point(r, refi);
-    let out = fields(app, Some(state), r, panel_groups(), bar).show(ui);
+    let out = fields(app, Some(state), r, panel_groups(), bar).rulers(artboard_rulers(app)).show(ui);
     apply_fields(app, &out, EditPath::Preview, |app, source, row, intent, live| {
         let (w, h) = sides(row);
         let p = row.state.pivot;
