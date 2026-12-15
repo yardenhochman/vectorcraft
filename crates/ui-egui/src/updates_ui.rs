@@ -17,8 +17,15 @@ use craft::update::updater::{Action, Status, Updater};
 /// profile fence refuses.
 #[cfg(not(target_arch = "wasm32"))]
 const fn app_updates_allowed_for(identity: crate::os_window::LaunchIdentity) -> bool {
-    crate::os_window::stable_services_for(identity)
+    // Local build: never self-update. The updater replaces this binary with the stock release, which
+    // drops the local commits (long press I/F5/F6, couch mode); this happened on 1.12 and 13.12.
+    // Updates come from rebuilding the local branch instead.
+    !LOCAL_BUILD && crate::os_window::stable_services_for(identity)
 }
+
+/// Local build marker: turns the in-app updater off (see `app_updates_allowed_for`).
+#[cfg(not(target_arch = "wasm32"))]
+const LOCAL_BUILD: bool = !cfg!(test);
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) struct Runtime {
@@ -122,10 +129,12 @@ pub(crate) fn check(app: &mut VectorcraftApp) -> Result<Value, String> {
             dialogs.with(|h| {
                 // One notice is enough: a second Check while it is open shows nothing new.
                 if !h.is_open::<HostedAlert>() {
-                    h.open(HostedAlert::new(Alert::new(
-                        tl!("VectorCraft Updates").to_string(),
-                        tl!("VectorCraft Nightly's updates come from ArtCraft Launcher.").to_string(),
-                    )));
+                    let body = if LOCAL_BUILD {
+                        "This local build does not update itself: rebuild its branch (see the 6B notes).".to_string()
+                    } else {
+                        tl!("VectorCraft Nightly's updates come from ArtCraft Launcher.").to_string()
+                    };
+                    h.open(HostedAlert::new(Alert::new(tl!("VectorCraft Updates").to_string(), body)));
                 }
             });
             return Ok(Value::Null);
