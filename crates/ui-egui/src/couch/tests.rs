@@ -22,7 +22,7 @@ fn settle(ctx: &egui::Context, app: &mut VectorcraftApp, time: f64) {
     }
 }
 
-/// Couch mode zooms past the preference's ceiling, and leaving it restores the saved scale
+/// Couch mode zooms to its own scale, and leaving it restores the saved scale
 /// exactly, with the saved preference untouched throughout.
 #[test]
 fn couch_mode_zooms_and_restores_the_saved_scale_without_touching_it() {
@@ -37,7 +37,6 @@ fn couch_mode_zooms_and_restores_the_saved_scale_without_touching_it() {
     settle(&ctx, &mut app, 1.0);
     assert!(app.couch_mode);
     assert_eq!(ctx.zoom_factor(), ZOOM);
-    assert!(ZOOM > 2.0, "couch mode goes beyond the preference's ceiling");
     assert_eq!(serde_json::to_value(&app.session.prefs).unwrap(), before, "the saved preferences are untouched while on");
 
     crate::menus::invoke(&mut app, "view.couchMode", json!({}));
@@ -54,12 +53,12 @@ fn a_scaling_change_during_couch_mode_applies_after_it() {
     let mut app = app();
     let ctx = crate::testing::ui_context();
     assert!(toggle(&mut app));
-    app.run("prefs.set", json!({"key": "uiScaling", "value": 1.5})).unwrap();
+    app.run("prefs.set", json!({"key": "uiScaling", "value": 1.75})).unwrap();
     settle(&ctx, &mut app, 0.0);
     assert_eq!(ctx.zoom_factor(), ZOOM);
     assert!(!toggle(&mut app));
     settle(&ctx, &mut app, 1.0);
-    assert_eq!(ctx.zoom_factor(), 1.5);
+    assert_eq!(ctx.zoom_factor(), 1.75);
 }
 
 /// The View menu has the item, and it is checked while couch mode is on.

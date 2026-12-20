@@ -9,8 +9,8 @@ use egui::{Align2, Area, Color32, Frame, Id, Order, RichText, vec2};
 
 use super::VectorcraftApp;
 
-/// The UI zoom of couch mode, above the 2.0 ceiling of the UI Scaling preference.
-pub(crate) const ZOOM: f32 = 3.0;
+/// The UI zoom of couch mode.
+pub(crate) const ZOOM: f32 = 1.5;
 
 /// How long the toast stays up.
 const TOAST_SECONDS: f64 = 1.8;
