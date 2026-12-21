@@ -646,6 +646,28 @@ impl Panel {
         self.shows_value_with(|shown| shown == value)
     }
 
+    /// Every field that takes typing named `name` after a fresh frame, top to bottom, then left to right (the
+    /// Control bar's before the docked panels'), with its value text.
+    pub(crate) fn typed_fields(&mut self, name: &str) -> Vec<(Target, Option<String>)> {
+        self.frame();
+        let tree = self.fixture.tree();
+        let mut found: Vec<(Target, Option<String>)> = [Role::SPIN_BUTTON, Role::TEXT_INPUT]
+            .into_iter()
+            .flat_map(|role| self.fixture.by_role(role))
+            .filter(|t| tree.name_of(t.node) == Some(name))
+            .map(|t| (t, tree.value_of(t.node).map(str::to_owned)))
+            .collect();
+        found.sort_by(|a, b| (a.0.rect.min.y, a.0.rect.min.x).partial_cmp(&(b.0.rect.min.y, b.0.rect.min.x)).unwrap_or(std::cmp::Ordering::Equal));
+        found
+    }
+
+    /// Clicks `target`, selects its text, types `text` and ends with `end` (Enter or Tab) held with `mods`.
+    pub(crate) fn type_into_target(&mut self, target: &Target, text: &str, end: Key, mods: Modifiers) {
+        let target = self.aim("typed field", *target);
+        self.fixture.click(&target).key(Key::A, Modifiers::COMMAND).type_text(text).key(end, mods);
+        self.after();
+    }
+
     /// Whether a control in the latest frame holds a value text that `matches`.
     pub(crate) fn shows_value_with(&self, matches: impl Fn(&str) -> bool) -> bool {
         let tree = self.fixture.tree();

@@ -2166,3 +2166,85 @@ fn artboard_fields_keep_a_value_typed_keystroke_by_keystroke() {
         }
     }
 }
+
+/// #1021 exploration on 0.25.3 (not kept): Yarden's 1.12 setup, a united shape centred on the third of three
+/// side-by-side artboards, artboard rulers, a pt document, the aspect link on, the centre reference point, and `4cm`
+/// typed into each W of the whole window.
+/// A width typed into W in the whole window, as reported on 1.12 (on 0.24.1, before the fields moved to craft):
+/// `4cm` into W of a pt document, the aspect link on, the reference point at the centre, a united shape centred on
+/// the third of three artboards side by side, X read from that artboard (1264 pt). Enter there moved the shape to
+/// X = 4 cm and W then showed 1264 pt. Every W in the window (the Control bar's, the docked Properties panel's and
+/// the Transform panel's) at UI zoom 1 and 3, ended with Enter and with Tab, resizes the shape about its centre
+/// and leaves X as it was.
+mod typed_width_in_the_window {
+    use egui::{Key, Modifiers};
+    use serde_json::json;
+
+    use crate::VectorcraftApp;
+    use crate::tests::panel_harness::Panel;
+
+    const BOARD: f64 = 2528.0;
+    const GAP: f64 = 72.0;
+    const SIZE: f64 = 1410.0;
+    /// 4 cm in points.
+    const FOUR_CM: f64 = 4.0 / 2.54 * 72.0;
+
+    fn window(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+        app.tick(ui.ctx());
+        app.ui(ui);
+    }
+
+    fn setup(zoom: f32) -> Panel {
+        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        app.run("file.new", json!({"width": BOARD, "height": BOARD})).unwrap();
+        for i in 1..3 {
+            app.run("artboard.new", json!({"x": (BOARD + GAP) * f64::from(i), "y": 0, "width": BOARD, "height": BOARD})).unwrap();
+        }
+        let (x, y) = ((BOARD + GAP) * 2.0 + (BOARD - SIZE) / 2.0, (BOARD - SIZE) / 2.0);
+        app.run("shape.ellipse", json!({"x": x, "y": y, "width": SIZE, "height": SIZE})).unwrap();
+        app.run("shape.rectangle", json!({"x": x + SIZE / 2.0 - 40.0, "y": y + 100.0, "width": 80, "height": 600})).unwrap();
+        app.run("select.all", json!({})).unwrap();
+        app.run("object.pathfinder.unite", json!({})).unwrap();
+        app.run("view.goToArtboard", json!({"index": 2})).unwrap();
+        app.run("window.control", json!({})).unwrap();
+        app.run("window.panel", json!({"panel": "transform"})).unwrap();
+        app.ui.transform_panel.reference_point = 4;
+        super::set_pref(&mut app, "constrainProportions", true);
+        app.session.prefs.ui_scaling = f64::from(zoom);
+        let mut p = Panel::showing(app, window);
+        p.ctx().set_zoom_factor(zoom);
+        p.room(egui::vec2(1920.0 / zoom, 1080.0 / zoom));
+        p.frame();
+        p.frame();
+        p
+    }
+
+    #[test]
+    fn a_width_typed_into_any_w_resizes_about_the_centre_and_keeps_x() {
+        // The Control bar drops its W at UI zoom 3 in a 1920-wide window; the two panels keep theirs.
+        for (zoom, fields) in [(1.0_f32, 3), (3.0, 2)] {
+            for end in [Key::Enter, Key::Tab] {
+                for index in 0..fields {
+                    let mut p = setup(zoom);
+                    let widths = p.typed_fields("Width");
+                    assert_eq!(widths.len(), fields, "zoom {zoom}: the W fields in the window");
+                    let xs: Vec<Option<String>> = p.typed_fields("X position").into_iter().map(|(_, v)| v).collect();
+                    assert!(xs.iter().all(|x| x.as_deref() == Some("1264 pt")), "zoom {zoom}: X reads from the third artboard: {xs:?}");
+                    let before = p.app().selection_box().unwrap().rect;
+                    let (target, _) = widths[index].clone();
+                    let case = format!("zoom {zoom}, {end:?}, W #{index} at {:?}", target.rect.min);
+                    p.type_into_target(&target, "4cm", end, Modifiers::NONE);
+                    p.frame();
+                    let after = p.app().selection_box().unwrap().rect;
+                    assert!((after.width() - FOUR_CM).abs() < 0.05, "{case}: W resizes to 4 cm: {before:?} -> {after:?}");
+                    assert!((after.height() - FOUR_CM).abs() < 0.05, "{case}: the aspect link scales H with W: {after:?}");
+                    assert!((after.center() - before.center()).length() < 0.05, "{case}: the shape keeps its centre: {before:?} -> {after:?}");
+                    let xs_after: Vec<Option<String>> = p.typed_fields("X position").into_iter().map(|(_, v)| v).collect();
+                    assert_eq!(xs_after, xs, "{case}: X keeps its value");
+                    let ws: Vec<Option<String>> = p.typed_fields("Width").into_iter().map(|(_, v)| v).collect();
+                    assert!(ws.iter().all(|w| w.as_deref() == Some("113.386 pt")), "{case}: every W shows the new width: {ws:?}");
+                }
+            }
+        }
+    }
+}
