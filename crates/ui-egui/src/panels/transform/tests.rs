@@ -822,6 +822,23 @@ fn an_anchor_selection_shows_and_moves_its_own_box() {
     assert_eq!(xs, [20.0, 150.0, 120.0, 20.0]);
 }
 
+/// A value typed into the panel's W resizes the selection and leaves X where it was; it never lands in X
+/// (the shape jumping sideways and W then showing the old X).
+#[test]
+fn a_width_typed_into_the_panel_resizes_and_keeps_x() {
+    let mut app = new_app();
+    app.run("shape.rectangle", json!({"x": 10, "y": 20, "width": 100, "height": 50})).unwrap();
+    app.ui.transform_panel.reference_point = 0;
+    let mut p = panel(app);
+    let before = p.app().selection_box().unwrap().rect;
+    let x = p.value("X position");
+    p.type_into("Width", "200");
+    let after = p.app().selection_box().unwrap().rect;
+    assert!(after.width() > before.width(), "W resizes: {before:?} -> {after:?}");
+    assert_eq!(after.x0, before.x0, "W keeps the reference point's X");
+    assert_eq!((p.value("X position"), p.value("Width")), (x, Some(pt(after.width()))));
+}
+
 /// #2398: the panel menu's Flip Horizontal and Flip Vertical mirror the selection across the
 /// reference point, not across its centre.
 #[test]
